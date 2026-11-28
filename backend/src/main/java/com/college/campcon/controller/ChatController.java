@@ -8,11 +8,11 @@ import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.stereotype.Controller;
 
 @Controller
-public class chatController {
+public class ChatController {
     @MessageMapping("/chat.sendMessage")
     @SendTo("/topic/public")
-    public ChatMessage sendMessage(@Payload ChatMessage chatmessage){
-        return chatmessage;
+    public ChatMessage sendMessage(@Payload ChatMessage chatMessage){
+        return chatMessage;
     }
     @MessageMapping("/chat.addUser")
     @SendTo("/topic/public")
@@ -21,5 +21,4 @@ public class chatController {
         headerAccessor.getSessionAttributes().put("username",chatMessage.getSender());
         return chatMessage;
     }
-
 }

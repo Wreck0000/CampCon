@@ -1,34 +1,26 @@
 package com.college.campcon.config;
 
-import com.college.campcon.model.ChatMessage;
-import com.college.campcon.model.MessageType;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
-import org.springframework.messaging.simp.SimpMessageSendingOperations;
-import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.messaging.SessionConnectedEvent;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
 @Component
 @Slf4j
-@RequiredArgsConstructor
 public class WebSocketEventListener {
-    private final SimpMessageSendingOperations messagingTemplate;
 
     @EventListener
-    public void handleWebSocketDisConnectListener(SessionDisconnectEvent event) {
-        StompHeaderAccessor headerAccessor = StompHeaderAccessor.wrap(event.getMessage());
-        String username = (String) headerAccessor.getSessionAttributes().get("username");
-        if (username != null) {
-            log.info("User disconnected:{}", username);
+    public void handleWebSocketConnectListener(SessionConnectedEvent event) {
+        if (event.getUser() != null) {
+            log.debug("WebSocket STOMP connected: user={}", event.getUser().getName());
+        }
+    }
 
-            ChatMessage chatMessage = ChatMessage.builder()
-                    .type(MessageType.LEAVE)
-                    .sender(username)
-                    .build();
-            messagingTemplate.convertAndSend("/topic/public", chatMessage);
+    @EventListener
+    public void handleWebSocketDisconnectListener(SessionDisconnectEvent event) {
+        if (event.getUser() != null) {
+            log.debug("WebSocket STOMP disconnected: user={}", event.getUser().getName());
         }
     }
 }

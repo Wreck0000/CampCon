@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
@@ -18,15 +17,25 @@ public class ChatRoom {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
     private String name;
+
+    @Column(length = 250)
+    private String description;
+
     @Enumerated(EnumType.STRING)
-    @Column(nullable=false)
+    @Column(nullable = false)
     private RoomType type;
-    @Column(name = "created_at",nullable=false,updatable=false)
+
+    @Column(name = "is_public", nullable = false, columnDefinition = "boolean default false")
+    @Builder.Default
+    private boolean isPublic = false;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
     @PrePersist
     public void prePersist() {
         this.createdAt = Instant.now();
     }
-
 }

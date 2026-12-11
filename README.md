@@ -40,122 +40,38 @@ CampCon is a Spring Boot backend for a college campus dashboard and real-time me
 
 ```mermaid
 flowchart TB
-    subgraph Client["Client Applications"]
-        FE["Frontend Client / Mobile App"]
-        SW["Swagger UI (/swagger-ui.html)"]
+    Client["Client App & Swagger UI"]
+
+    subgraph Backend["CampCon Spring Boot Backend (Java 21)"]
+        Security["Security Layer (JWT Filter & STOMP Auth Interceptor)"]
+        API["REST Controllers & STOMP ChatController"]
+        Services["Services (Auth, Dashboard, Feed, Rooms, Chat)"]
+        Broker["In-Memory STOMP Broker (/topic/*)"]
     end
 
-    subgraph Security["Security & Protocol Gateway"]
-        HTTP["Spring Security + JwtAuthenticationFilter"]
-        WS["SockJS / STOMP (/ws) + WebSocketAuthInterceptor"]
-        EX["GlobalExceptionHandler (ApiError JSON)"]
-    end
+    DB[("PostgreSQL (campcon)")]
 
-    subgraph App["Spring Boot Application (Java 21)"]
-        subgraph Controllers["REST & STOMP Controllers"]
-            AC["AuthController & UserController"]
-            DC["DashboardController"]
-            FC["Announcement, Assignment & News Controllers"]
-            RC["RoomController & MessageController"]
-            CC["ChatController (/app/chat.send)"]
-        end
-
-        subgraph Services["Service & Security Layer"]
-            AS["AuthService, UserService & JwtService"]
-            CFS["CampusFeedService"]
-            RS["RoomService"]
-            CS["ChatService"]
-        end
-
-        BROKER["In-Memory STOMP Broker (/topic/room, /topic/announcements, /topic/assignments, /topic/news)"]
-    end
-
-    subgraph DB["PostgreSQL Database (campcon)"]
-        TBL[("users, chat_rooms, chat_room_members, messages, announcements, assignments, news_posts")]
-    end
-
-    FE -- "HTTPS REST + Bearer JWT" --> HTTP
-    SW -- "HTTP OpenAPI" --> HTTP
-    FE -- "WebSocket / SockJS + STOMP JWT" --> WS
-
-    HTTP --> AC
-    HTTP --> DC
-    HTTP --> FC
-    HTTP --> RC
-    WS --> CC
-
-    AC --> AS
-    DC --> CFS
-    FC --> CFS
-    RC --> RS
-    CC --> CS
-
-    AC -. "Errors" .-> EX
-    FC -. "Errors" .-> EX
-    RC -. "Errors" .-> EX
-
-    CFS -- "Live Broadcast" --> BROKER
-    CS -- "Live Room Message" --> BROKER
-    BROKER -- "Push Events" --> WS
-
-    AS --> TBL
-    CFS --> TBL
-    RS --> TBL
-    CS --> TBL
+    Client -- "REST + WebSocket (/ws)" --> Security
+    Security --> API --> Services
+    Services -- "JPA / Hibernate" --> DB
+    Services -- "Broadcast" --> Broker
+    Broker -- "Live Push" --> Client
 ```
 
 ## Block Diagram
 
 ```mermaid
 flowchart LR
-    CLIENT["Client Application"]
+    Client["Client UI"] --> Auth["1. Auth & Roles (JWT)"]
+    Client --> Feed["2. Campus Feed (Announcements, Assignments, News)"]
+    Client --> Rooms["3. Discord-Style Rooms (DMs & Groups)"]
+    Client <--> WS["4. Real-Time STOMP (/ws)"]
 
-    subgraph AUTH["1. Auth & Identity Block"]
-        REG["Register & Login (BCrypt + JWT)"]
-        PROF["Profile & User Directory"]
-    end
-
-    subgraph FEED["2. College Dashboard & Feed Block"]
-        DASH["Dashboard Summary Tiles"]
-        POSTS["Announcements, Assignments & News (TEACHER/ADMIN Post)"]
-    end
-
-    subgraph CHAT["3. Discord-Style Rooms Block"]
-        DM["1-on-1 Direct Messages"]
-        GRP["Public & Private Groups (RBAC)"]
-        HIST["Paginated History"]
-    end
-
-    subgraph RT["4. Real-Time STOMP Block"]
-        GUARD["STOMP ChannelInterceptor (JWT & Membership Check)"]
-        BROKER["SimpMessagingTemplate (/topic/*)"]
-    end
-
-    PG[("PostgreSQL")]
-
-    CLIENT -- "REST" --> REG
-    CLIENT -- "REST" --> PROF
-    CLIENT -- "REST" --> DASH
-    CLIENT -- "REST" --> POSTS
-    CLIENT -- "REST" --> DM
-    CLIENT -- "REST" --> GRP
-    CLIENT -- "REST" --> HIST
-    CLIENT -- "STOMP CONNECT / SEND" --> GUARD
-
-    REG --> PG
-    PROF --> PG
-    DASH --> PG
-    POSTS --> PG
-    DM --> PG
-    GRP --> PG
-    HIST --> PG
-
-    POSTS --> BROKER
-    GUARD --> DM
-    GUARD --> GRP
-    DM --> BROKER
-    GRP --> BROKER
-    BROKER -- "WebSocket Push" --> CLIENT
+    Auth --> DB[("PostgreSQL")]
+    Feed --> DB
+    Rooms --> DB
+    Feed -. "Live Broadcast" .-> WS
+    Rooms -. "Live Chat" .-> WS
 ```
 
 ## Repository Structure

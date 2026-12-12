@@ -1,3 +1,4 @@
+
 package com.college.campcon.dto;
 
 import java.time.Instant;
@@ -9,5 +10,6 @@ public record MessageResponse(
     UUID senderId,
     String senderName,
     String content,
-    Instant createdAt
-    ){ }
+    Instant createdAt,
+    Instant editedAt
+) { }

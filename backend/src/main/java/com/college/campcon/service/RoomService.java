@@ -54,7 +54,8 @@ public class RoomService {
                     msg.getSender().getId(),
                     msg.getSender().getDisplayName(),
                     msg.getContent(),
-                    msg.getCreatedAt()
+                    msg.getCreatedAt(),
+                    msg.getEditedAt()
             ));
         }
 
@@ -181,7 +182,8 @@ public class RoomService {
                             m.getSender().getId(),
                             m.getSender().getDisplayName(),
                             m.getContent(),
-                            m.getCreatedAt()
+                            m.getCreatedAt(),
+                            m.getEditedAt()
                     ))
                     .orElse(null);
             return new DirectRoomResult(

@@ -1,3 +1,4 @@
+
 package com.college.campcon.entity;
 
 import jakarta.persistence.*;
@@ -35,6 +36,9 @@ public class Message {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    @Column(name = "edited_at")
+    private Instant editedAt;
 
     @PrePersist
     protected void onCreate() {
